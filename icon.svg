@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Caja de almacén">
+  <rect width="512" height="512" rx="96" fill="#4f46e5"/>
+  <!-- Cuerpo de la caja -->
+  <rect x="96" y="200" width="320" height="216" rx="24" fill="#ffffff"/>
+  <!-- Tapa de la caja -->
+  <path d="M96 216 144 112h224l48 104z" fill="#e0e7ff"/>
+  <!-- Cinta central -->
+  <rect x="232" y="112" width="48" height="304" fill="#c7d2fe"/>
+  <!-- Tiras laterales -->
+  <path d="M96 240h320" stroke="#c7d2fe" stroke-width="16"/>
+</svg>

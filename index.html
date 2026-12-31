@@ -4,6 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#4f46e5" />
+  <meta name="description" content="Control de entradas y salidas de almacén" />
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Almacén" />
+
   <title>Registro de Almacén</title>
   <style>
     :root {
@@ -131,6 +142,13 @@
 
     button:active {
       transform: scale(0.98);
+    }
+
+    button:disabled {
+      background: var(--primary-dark);
+      opacity: 0.75;
+      cursor: progress;
+      transform: none;
     }
 
     section.records {
@@ -331,12 +349,135 @@
   </div>
 
   <script>
+    // ====== API de Google Apps Script ======
+    const API_URL =
+      "https://script.google.com/macros/s/AKfycbwX_ZoXe_IGv_1mko1y88c3FFma2T8001dbncV8vPJuEa6Ms8a_Ys6kR7epxy63L_bwJw/exec";
+    // =======================================
+
     const form = document.getElementById("entry-form");
     const recordsEl = document.getElementById("records");
     const emptyEl = document.getElementById("empty");
     const countEl = document.getElementById("count");
+    const submitBtn = form.querySelector("button[type='submit']");
 
     let records = [];
+
+    // Evita que el navegador/CGP sirva una respuesta en caché
+    function urlConCacheBust() {
+      const sep = API_URL.includes("?") ? "&" : "?";
+      return API_URL + sep + "_=" + Date.now();
+    }
+
+    // POST en JSON: {producto, cantidad, tipo}
+    // mode: 'no-cors' porque Apps Script no devuelve cabeceras CORS:
+    // la respuesta queda opaca (no se puede leer), pero el POST sí llega
+    // y el script recibe el JSON en e.postData.contents.
+    // (En no-cors solo se permiten content-types simples, por eso text/plain)
+    async function guardar(payload) {
+      await fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload),
+      });
+    }
+
+    // GET: trae los registros y los pinta en la lista
+    async function cargarRegistros() {
+      let data;
+
+      try {
+        const res = await fetch(urlConCacheBust(), { method: "GET" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const texto = (await res.text()).trim();
+        if (!texto) return;
+        data = JSON.parse(texto);
+      } catch (err) {
+        console.warn("No se pudieron cargar los registros:", err);
+        return;
+      }
+
+      let filas = [];
+      if (Array.isArray(data)) {
+        filas = data;
+      } else if (data && typeof data === "object") {
+        filas =
+          data.records ||
+          data.registros ||
+          data.data ||
+          data.rows ||
+          data.values ||
+          [];
+        if (!Array.isArray(filas)) filas = [];
+      }
+
+      const limpias = filas.map(normalizar).filter(Boolean);
+      if (limpias.length > 0) {
+        records = limpias;
+        render();
+      } else if (filas.length === 0) {
+        records = [];
+        render();
+      }
+    }
+
+    // Adapta lo que devuelva el Sheet a {producto, cantidad, tipo, fecha}
+    function normalizar(item) {
+      if (!item) return null;
+
+      if (Array.isArray(item)) {
+        const esNum = (v) =>
+          typeof v === "number" ||
+          (typeof v === "string" && v.trim() !== "" && !isNaN(Number(v)));
+        const esTipo = (v) =>
+          typeof v === "string" &&
+          ["entrada", "salida"].includes(v.trim().toLowerCase());
+
+        const esFecha = (v) =>
+          typeof v === "string" &&
+          (/\d{4}-\d{2}-\d{2}/.test(v) || /\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}/.test(v));
+
+        const idxCant = item.findIndex(esNum);
+        const idxTipo = item.findIndex(esTipo);
+        const idxFecha = item.findIndex(esFecha);
+        const idxProd = item.findIndex(
+          (v, i) =>
+            typeof v === "string" &&
+            i !== idxTipo &&
+            i !== idxCant &&
+            i !== idxFecha &&
+            v.trim() !== ""
+        );
+        if (idxProd < 0 || idxCant < 0) return null;
+
+        return {
+          producto: String(item[idxProd]).trim(),
+          cantidad: item[idxCant],
+          tipo: idxTipo >= 0 ? String(item[idxTipo]).trim().toLowerCase() : "entrada",
+          fecha: idxFecha >= 0 ? String(item[idxFecha]) : "",
+        };
+      }
+
+      if (typeof item === "object") {
+        const clave = (...candidatas) =>
+          candidatas.find((c) => Object.prototype.hasOwnProperty.call(item, c));
+
+        const p = clave("producto", "product", "nombre", "articulo");
+        const c = clave("cantidad", "quantity", "qty");
+        const t = clave("tipo", "type", "movimiento");
+        const f = clave("fecha", "date", "timestamp");
+        if (!p || !c) return null;
+
+        return {
+          producto: String(item[p]),
+          cantidad: item[c],
+          tipo: t ? String(item[t]).trim().toLowerCase() : "entrada",
+          fecha: f ? String(item[f]) : "",
+        };
+      }
+
+      return null;
+    }
 
     function render() {
       recordsEl.innerHTML = "";
@@ -389,7 +530,7 @@
       countEl.textContent = records.length;
     }
 
-    form.addEventListener("submit", function (e) {
+    form.addEventListener("submit", async function (e) {
       e.preventDefault();
 
       const producto = form.producto.value.trim();
@@ -398,24 +539,56 @@
 
       if (!producto || !cantidad || cantidad < 1) return;
 
-      records.unshift({
-        producto: producto,
-        cantidad: cantidad,
-        tipo: tipo,
-        fecha: new Date().toLocaleString("es-ES", {
-          day: "2-digit",
-          month: "short",
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-      });
+      const payload = { producto, cantidad, tipo };
 
-      render();
-      form.reset();
-      form.producto.focus();
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Guardando…";
+
+      try {
+        await guardar(payload);
+
+        // Optimista: se muestra al instante mientras vuelve el GET
+        records.unshift({
+          producto: producto,
+          cantidad: cantidad,
+          tipo: tipo,
+          fecha: new Date().toLocaleString("es-ES", {
+            day: "2-digit",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        });
+        render();
+
+        form.reset();
+        form.producto.focus();
+
+        // Refresca la lista con lo que quedó guardado en la hoja
+        setTimeout(cargarRegistros, 2000);
+      } catch (err) {
+        console.error("Error al guardar:", err);
+        alert("No se pudo guardar el registro. Inténtalo de nuevo.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Guardar";
+      }
     });
 
     render();
+    cargarRegistros();
+
+    // ====== Registro del Service Worker (PWA instalable) ======
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker
+          .register("sw.js")
+          .then((reg) => console.log("Service Worker registrado:", reg.scope))
+          .catch((err) =>
+            console.warn("No se pudo registrar el Service Worker:", err)
+          );
+      });
+    }
   </script>
 </body>
 </html>
