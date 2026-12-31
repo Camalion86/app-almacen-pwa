@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>Registro de Almacén</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-dark: #4338ca;
+      --bg: #f4f5fb;
+      --card: #ffffff;
+      --text: #1f2333;
+      --muted: #71768b;
+      --border: #e4e6f0;
+      --entrada: #16a34a;
+      --salida: #dc2626;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(30, 34, 64, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin: 0 0 4px;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 18px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 13px 14px;
+      font-size: 1rem;
+      color: var(--text);
+      background: #fbfbfe;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    select {
+      background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2371768b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 40px;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+      background: #fff;
+    }
+
+    input::placeholder {
+      color: #a3a7b8;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      background: var(--primary);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      margin-top: 4px;
+    }
+
+    button:hover {
+      background: var(--primary-dark);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    section.records {
+      margin-top: 24px;
+    }
+
+    .records-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+
+    .records-header h2 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    #count {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--border);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    #records {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .empty {
+      background: var(--card);
+      border: 1.5px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .empty svg {
+      display: block;
+      margin: 0 auto 10px;
+      opacity: 0.5;
+    }
+
+    .record {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: slideIn 0.25s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .record .badge {
+      flex-shrink: 0;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .badge.entrada {
+      background: rgba(22, 163, 74, 0.12);
+      color: var(--entrada);
+    }
+
+    .badge.salida {
+      background: rgba(220, 38, 38, 0.12);
+      color: var(--salida);
+    }
+
+    .record .info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .record .name {
+      font-size: 0.95rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .record .time {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .record .qty {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .record .qty span {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    @media (min-width: 480px) {
+      .container {
+        padding-top: 40px;
+      }
+      header h1 {
+        font-size: 1.6rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📦 Registro de Almacén</h1>
+      <p>Control de entradas y salidas</p>
+    </header>
+
+    <form class="card" id="entry-form" autocomplete="off">
+      <div class="field">
+        <label for="producto">Producto</label>
+        <input
+          type="text"
+          id="producto"
+          name="producto"
+          placeholder="Ej. Cajas de cartón"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label for="cantidad">Cantidad</label>
+        <input
+          type="number"
+          id="cantidad"
+          name="cantidad"
+          placeholder="0"
+          min="1"
+          step="1"
+          inputmode="numeric"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label for="tipo">Tipo de Movimiento</label>
+        <select id="tipo" name="tipo" required>
+          <option value="entrada">Entrada</option>
+          <option value="salida">Salida</option>
+        </select>
+      </div>
+
+      <button type="submit">Guardar</button>
+    </form>
+
+    <section class="records">
+      <div class="records-header">
+        <h2>Registros</h2>
+        <span id="count">0</span>
+      </div>
+      <div id="records">
+        <div class="empty" id="empty">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 8V21H3V8" />
+            <path d="M1 3h22v5H1z" />
+            <path d="M10 12h4" />
+          </svg>
+          Aún no hay registros.<br />Guarda el primero arriba.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const form = document.getElementById("entry-form");
+    const recordsEl = document.getElementById("records");
+    const emptyEl = document.getElementById("empty");
+    const countEl = document.getElementById("count");
+
+    let records = [];
+
+    function render() {
+      recordsEl.innerHTML = "";
+
+      if (records.length === 0) {
+        recordsEl.appendChild(emptyEl);
+        countEl.textContent = "0";
+        return;
+      }
+
+      records.forEach((r) => {
+        const item = document.createElement("div");
+        item.className = "record";
+
+        const badge = document.createElement("span");
+        badge.className = "badge " + r.tipo;
+        badge.textContent = r.tipo === "entrada" ? "Entrada" : "Salida";
+
+        const info = document.createElement("div");
+        info.className = "info";
+
+        const name = document.createElement("div");
+        name.className = "name";
+        name.textContent = r.producto;
+
+        const time = document.createElement("div");
+        time.className = "time";
+        time.textContent = r.fecha;
+
+        info.appendChild(name);
+        info.appendChild(time);
+
+        const qty = document.createElement("div");
+        qty.className = "qty";
+        qty.innerHTML = "";
+
+        const qtyNum = document.createTextNode(r.cantidad);
+        const qtyLabel = document.createElement("span");
+        qtyLabel.textContent = " uds";
+
+        qty.appendChild(qtyNum);
+        qty.appendChild(qtyLabel);
+
+        item.appendChild(badge);
+        item.appendChild(info);
+        item.appendChild(qty);
+        recordsEl.appendChild(item);
+      });
+
+      countEl.textContent = records.length;
+    }
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const producto = form.producto.value.trim();
+      const cantidad = parseInt(form.cantidad.value, 10);
+      const tipo = form.tipo.value;
+
+      if (!producto || !cantidad || cantidad < 1) return;
+
+      records.unshift({
+        producto: producto,
+        cantidad: cantidad,
+        tipo: tipo,
+        fecha: new Date().toLocaleString("es-ES", {
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      });
+
+      render();
+      form.reset();
+      form.producto.focus();
+    });
+
+    render();
+  </script>
+</body>
+</html>
